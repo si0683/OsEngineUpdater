@@ -112,6 +112,11 @@ namespace OsEngineUpdater.Core
                         break;
                 }
 
+                if (await RemoveStaleAsync(mode == UpdateMode.Full || !QuickIfUpToDate, ct))
+                {
+                    changed = true;
+                }
+
                 if (changed || mode == UpdateMode.Full)
                 {
                     await BuildAsync(ct);
@@ -431,6 +436,144 @@ namespace OsEngineUpdater.Core
             {
                 _log.Ok($"Удалено файлов, убранных из репозитория: {removed}.");
             }
+        }
+
+        #endregion
+
+        #region Stale official files
+
+        /// <summary>
+        /// Удалить старые официальные файлы, которых нет в манифесте: их убрали из OsEngine до того,
+        /// как утилита начала следить за копией (или копию докачивали вручную). Удаляется файл, только если
+        /// его содержимое совпадает с одной из официальных версий; изменённые вами — остаются, о них пишется в лог.
+        /// </summary>
+        /// <param name="force">Проверять, даже если для этого коммита проверка уже была.</param>
+        /// <returns>true — что-то удалено.</returns>
+        private async Task<bool> RemoveStaleAsync(bool force, CancellationToken ct)
+        {
+            string sha = _copy.LoadState()?.LastSha;
+
+            if (string.IsNullOrEmpty(sha))
+            {
+                return false;
+            }
+
+            if (!force && File.Exists(_copy.StaleCheckedPath)
+                && string.Equals(File.ReadAllText(_copy.StaleCheckedPath).Trim(), sha, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (!GitRunner.Available)
+            {
+                _log.Detail("Git не найден — проверка старых файлов, удалённых из OsEngine, пропущена.");
+                return false;
+            }
+
+            OfficialHistory history;
+
+            try
+            {
+                history = await OfficialHistory.LoadAsync(_cfg, sha, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _log.Warn("Не удалось проверить старые файлы, удалённые из OsEngine: " + ex.Message);
+                return false;
+            }
+
+            int removed = 0;
+            List<string> modified = new List<string>();
+
+            foreach (KeyValuePair<string, HashSet<string>> kv in history.Versions.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                string p = kv.Key;
+
+                if (history.Current.Contains(p) || _protector.IsProtected(p) || !File.Exists(LocalPath(p)))
+                {
+                    continue;
+                }
+
+                if (!IsOfficialVersion(LocalPath(p), kv.Value))
+                {
+                    // предупреждаем только о коде: он ломает сборку; данные и настройки в bin OsEngine переписывает сам
+                    if (IsSourceFile(p))
+                    {
+                        modified.Add(p);
+                    }
+                }
+                else if (DeleteLocal(p))
+                {
+                    _log.Detail("  x " + p);
+                    removed++;
+                }
+            }
+
+            if (removed > 0)
+            {
+                _log.Ok($"Удалено старых файлов, которые убрали из OsEngine раньше: {removed}.");
+            }
+
+            if (modified.Count > 0)
+            {
+                _log.Warn($"Эти файлы убрали из OsEngine, но в копии они изменены — оставлены ({modified.Count}). "
+                          + "Если сборка падает на повторяющихся типах, удалите их или перенесите в свою папку:");
+
+                foreach (string p in modified.Take(50))
+                {
+                    _log.Warn("  ? " + p);
+                }
+            }
+
+            Directory.CreateDirectory(_copy.DataDir);
+            File.WriteAllText(_copy.StaleCheckedPath, sha);
+            return removed > 0;
+        }
+
+        /// <summary>
+        /// Файл совпадает с одной из официальных версий. Visual Studio и git иногда меняют только BOM
+        /// или переводы строк — такой файл тоже считается нетронутым.
+        /// </summary>
+        private static bool IsOfficialVersion(string file, HashSet<string> versions)
+        {
+            byte[] bytes = File.ReadAllBytes(file);
+
+            if (versions.Contains(BlobSha(bytes)))
+            {
+                return true;
+            }
+
+            if (!IsSourceFile(file) || bytes.Length > 20_000_000)
+            {
+                return false;
+            }
+
+            byte[] bom = { 0xEF, 0xBB, 0xBF };
+            bool hasBom = bytes.Length >= 3 && bytes[0] == bom[0] && bytes[1] == bom[1] && bytes[2] == bom[2];
+            string text = Encoding.UTF8.GetString(bytes, hasBom ? 3 : 0, bytes.Length - (hasBom ? 3 : 0)).Replace("\r\n", "\n");
+
+            foreach (string body in new[] { text, text.Replace("\n", "\r\n") })
+            {
+                byte[] plain = Encoding.UTF8.GetBytes(body);
+
+                if (versions.Contains(BlobSha(plain)) || versions.Contains(BlobSha(bom.Concat(plain).ToArray())))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsSourceFile(string path)
+        {
+            string ext = Path.GetExtension(path);
+            return new[] { ".cs", ".xaml", ".resx", ".csproj", ".sln", ".props", ".targets", ".config" }
+                .Contains(ext, StringComparer.OrdinalIgnoreCase);
         }
 
         #endregion
@@ -783,7 +926,11 @@ namespace OsEngineUpdater.Core
         /// <summary>git-blob-SHA файла (как считает git: sha1("blob &lt;size&gt;\0" + содержимое)).</summary>
         public static string GitBlobSha(string file)
         {
-            byte[] bytes = File.ReadAllBytes(file);
+            return BlobSha(File.ReadAllBytes(file));
+        }
+
+        private static string BlobSha(byte[] bytes)
+        {
             using IncrementalHash h = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
             h.AppendData(Encoding.ASCII.GetBytes("blob " + bytes.Length + "\0"));
             h.AppendData(bytes);

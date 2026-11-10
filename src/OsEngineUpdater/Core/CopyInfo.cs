@@ -18,6 +18,7 @@ namespace OsEngineUpdater.Core
         public string StatePath => Path.Combine(DataDir, "state.json");
         public string ManifestPath => Path.Combine(DataDir, "official-manifest.txt");
         public string LogPath => Path.Combine(DataDir, "update.log");
+        public string StaleCheckedPath => Path.Combine(DataDir, "stale-checked.txt");
         public string BuiltInUpdaterStatePath => Path.Combine(Root, @"project\OsEngine\bin\Debug\Engine\Updater\LastUpdatesInfo.txt");
 
         /// <summary>Старый конфиг из папки утилиты (UpdateOsEngine.config.json), если есть.</summary>
