@@ -6,7 +6,7 @@ using OsEngineUpdater.Core;
 namespace OsEngineUpdater
 {
     /// <summary>
-    /// Подтверждение удаления копии: размер, что будет закрыто, ввод имени папки.
+    /// Подтверждение удаления копии: размер, что будет закрыто, ввод случайного 6-значного кода.
     /// После подтверждения программа сама закрывает всё, что держит файлы копии (Visual Studio, OsEngine,
     /// сборку, git), и отправляет папку в Корзину. DialogResult = true — копия удалена.
     /// </summary>
@@ -16,7 +16,7 @@ namespace OsEngineUpdater
         private readonly List<CopyInfo> _others;
         private readonly Action _releaseOwnHandles;
         private readonly CancellationTokenSource _cts = new CancellationTokenSource();
-        private readonly string _confirmName;
+        private readonly string _confirmCode;
         private bool _blocked = true;
         private bool _deleting;
 
@@ -28,12 +28,14 @@ namespace OsEngineUpdater
             _copy = copy;
             _others = others.ToList();
             _releaseOwnHandles = releaseOwnHandles;
-            _confirmName = Path.GetFileName(copy.Root);
+            // имя папки у всех копий одинаковое (OsEngine-master), поэтому подтверждаем случайным кодом
+            _confirmCode = Random.Shared.Next(100000, 1000000).ToString();
 
             TxtTitle.Text = $"Удалить копию «{copy.Name}» с диска?";
             TxtPath.Text = copy.Root;
             TxtSize.Text = "размер: считаю…";
-            TxtConfirmHint.Text = $"Для подтверждения введите имя папки: {_confirmName}";
+            RunCode.Text = _confirmCode;
+            DataObject.AddPastingHandler(TxtConfirm, (_, e) => e.CancelCommand()); // код набирают руками
         }
 
         private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -93,7 +95,7 @@ namespace OsEngineUpdater
         private void UpdateDeleteButton()
         {
             BtnDelete.IsEnabled = !_blocked && !_deleting
-                                  && string.Equals(TxtConfirm.Text.Trim(), _confirmName, StringComparison.OrdinalIgnoreCase);
+                                  && string.Equals(TxtConfirm.Text.Trim(), _confirmCode, StringComparison.Ordinal);
         }
 
         private async void BtnDelete_Click(object sender, RoutedEventArgs e)

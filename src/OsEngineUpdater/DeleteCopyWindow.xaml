@@ -44,8 +44,10 @@
                 <Button Content="Проверить снова" Click="BtnRecheck_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
             </StackPanel>
 
-            <TextBlock x:Name="TxtConfirmHint" Margin="0,14,0,6" TextWrapping="Wrap"/>
-            <TextBox x:Name="TxtConfirm" TextChanged="TxtConfirm_TextChanged"/>
+            <!-- код подтверждения: случайные 6 цифр, новые при каждом открытии окна; вставка запрещена -->
+            <TextBlock x:Name="TxtConfirmHint" Margin="0,14,0,6" TextWrapping="Wrap">Для подтверждения введите код: <Run x:Name="RunCode" FontFamily="Consolas" FontSize="16" FontWeight="Bold"/></TextBlock>
+            <TextBox x:Name="TxtConfirm" MaxLength="6" AllowDrop="False" FontFamily="Consolas" FontSize="14"
+                     TextChanged="TxtConfirm_TextChanged"/>
 
             <TextBlock x:Name="TxtProgress" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
 
