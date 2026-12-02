@@ -59,7 +59,12 @@
                                     </StackPanel>
                                     <Button Grid.Column="1" Style="{StaticResource CardPlayButton}" Click="BtnRunCopy_Click"
                                             VerticalAlignment="Top" Margin="8,-4,-6,0"
+                                            Visibility="{Binding IsNotRunning, Converter={StaticResource BoolToVis}}"
                                             ToolTip="Запустить OsEngine этой копии (bin\Debug\OsEngine.exe). Если уже запущен — показать его окно"/>
+                                    <Button Grid.Column="1" Style="{StaticResource CardStopButton}" Click="BtnStopCopy_Click"
+                                            VerticalAlignment="Top" Margin="8,-4,-6,0"
+                                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
+                                            ToolTip="OsEngine этой копии запущен. Нажмите, чтобы закрыть его (OsEngine сам спросит подтверждение)"/>
                                 </Grid>
                                 <TextBlock Text="{Binding Summary}" Foreground="{Binding SummaryBrush}" FontSize="12" Margin="0,6,0,0"
                                            TextTrimming="CharacterEllipsis"/>

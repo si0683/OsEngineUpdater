@@ -117,6 +117,43 @@
             </Setter>
         </Style>
 
+        <!-- квадратная кнопка «закрыть OsEngine» в правом верхнем углу карточки: красные столбики «пауза», при наведении квадрат заливается красным -->
+        <Style x:Key="CardStopButton" TargetType="Button">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Box" Background="{StaticResource Panel}" BorderBrush="{StaticResource Bad}"
+                                    BorderThickness="1" CornerRadius="4"/>
+                            <!-- два столбика «пауза» по центру квадрата -->
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Rectangle x:Name="Bar1" Width="3" Height="10" RadiusX="1" RadiusY="1" Fill="{StaticResource Bad}" Margin="0,0,3,0"/>
+                                <Rectangle x:Name="Bar2" Width="3" Height="10" RadiusX="1" RadiusY="1" Fill="{StaticResource Bad}"/>
+                            </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource Bad}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Bad}"/>
+                                <Setter TargetName="Bar1" Property="Fill" Value="{StaticResource Bg}"/>
+                                <Setter TargetName="Bar2" Property="Fill" Value="{StaticResource Bg}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Box" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="CardProgress" TargetType="ProgressBar">
             <Setter Property="Height" Value="4"/>
             <Setter Property="BorderThickness" Value="0"/>

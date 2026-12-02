@@ -26,6 +26,8 @@ namespace OsEngineUpdater
         private CopyItem _runningItem;
         private UserSettings _userSettings = UserSettings.Load();
         private readonly ObservableCollection<ExclusionItem> _protected = new ObservableCollection<ExclusionItem>();
+        private readonly DispatcherTimer _runningTimer = new DispatcherTimer();
+        private bool _refreshingRunning;
 
         /// <summary>Копии, уже найденные заставкой при запуске (null — искать самому).</summary>
         public List<string> PreloadedRoots { get; set; }
@@ -39,6 +41,11 @@ namespace OsEngineUpdater
             RestorePaneWidths();
             _protected.CollectionChanged += (_, _) => UpdateProtectedEmpty();
             SetFormEnabled(false);
+
+            // раз в 2 секунды обновляем значки «запущен/не запущен» у копий
+            _runningTimer.Interval = TimeSpan.FromSeconds(2);
+            _runningTimer.Tick += (_, _) => RefreshRunning();
+            _runningTimer.Start();
         }
 
         #region Copies
@@ -60,6 +67,8 @@ namespace OsEngineUpdater
             {
                 AppendLog(LogLevel.Info, "Копии OsEngine не найдены. Нажмите «Добавить копию…» и укажите папку, в которой лежит project.");
             }
+
+            RefreshRunning();
 
             foreach (CopyItem item in _copies.ToList())
             {
@@ -242,6 +251,55 @@ namespace OsEngineUpdater
             {
                 MessageBox.Show(this, error, "Запустить OsEngine", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+
+            RefreshRunning();
+        }
+
+        /// <summary>Обновить, какие копии запущены. Поиск процессов — не на UI-потоке; повторный запуск, пока идёт предыдущий, пропускается.</summary>
+        private async void RefreshRunning()
+        {
+            if (_refreshingRunning)
+            {
+                return;
+            }
+
+            _refreshingRunning = true;
+            List<CopyItem> items = _copies.ToList();
+
+            try
+            {
+                HashSet<string> roots = await Task.Run(() => OsEngineLauncher.FindRunningRoots(items.Select(c => c.Copy)));
+
+                foreach (CopyItem item in items)
+                {
+                    item.IsRunning = roots.Contains(item.Root);
+                }
+            }
+            catch
+            {
+                // async void: исключение уронило бы программу; значки обновятся на следующем тике
+            }
+            finally
+            {
+                _refreshingRunning = false;
+            }
+        }
+
+        private void BtnStopCopy_Click(object sender, RoutedEventArgs e)
+        {
+            if (((FrameworkElement)sender).DataContext is not CopyItem item)
+            {
+                return;
+            }
+
+            string error = OsEngineLauncher.Close(item.Copy);
+
+            if (error != null)
+            {
+                MessageBox.Show(this, error, "Закрыть OsEngine", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+
+            RefreshRunning();
         }
 
         private CopyItem AddCopy(string root)
@@ -1566,6 +1624,26 @@ namespace OsEngineUpdater
                 OnChanged();
             }
         }
+
+        private bool _isRunning;
+
+        /// <summary>Запущен ли OsEngine этой копии (обновляется таймером раз в 2 секунды).</summary>
+        public bool IsRunning
+        {
+            get => _isRunning;
+            set
+            {
+                if (_isRunning != value)
+                {
+                    _isRunning = value;
+                    OnChanged();
+                    OnChanged(nameof(IsNotRunning));
+                }
+            }
+        }
+
+        /// <summary>Инверсия IsRunning для видимости кнопки «запустить».</summary>
+        public bool IsNotRunning => !IsRunning;
 
         public void UpdateSummary()
         {
