@@ -80,10 +80,11 @@
                     <TextBlock x:Name="TxtSelfInfo" Style="{StaticResource Dim}" Margin="0,8,0,0"/>
                     <TextBlock x:Name="TxtSelfStatus" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <Button x:Name="BtnSelfCheck" Content="Проверить сейчас" Click="BtnSelfCheck_Click" Margin="0,0,0,6"/>
+                <!-- в ряд, каждая своей ширины: в столбик узкая кнопка растягивалась до ширины широкой -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BtnSelfInstall" Content="Обновить и перезапустить" Style="{StaticResource AccentButton}"
-                            Click="BtnSelfInstall_Click" Visibility="Collapsed" Margin="0"/>
+                            Click="BtnSelfInstall_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
+                    <Button x:Name="BtnSelfCheck" Content="Проверить сейчас" Click="BtnSelfCheck_Click" Margin="0"/>
                 </StackPanel>
             </Grid>
         </Border>
