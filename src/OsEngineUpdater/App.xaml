@@ -83,28 +83,33 @@
             </Setter>
         </Style>
 
-        <!-- маленькая кнопка внутри карточки списка: темнее карточки, при наведении ещё темнее (карточка сама светлеет до Hover) -->
-        <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="{StaticResource Panel}"/>
-            <Setter Property="Padding" Value="10,2"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Margin" Value="8,0,0,0"/>
-            <Setter Property="FontSize" Value="11"/>
+        <!-- квадратная кнопка «запустить» в правом верхнем углу карточки: зелёный треугольник на тёмном квадрате, при наведении квадрат заливается зелёным -->
+        <Style x:Key="CardPlayButton" TargetType="Button">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        <Grid>
+                            <Border x:Name="Box" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+                                    BorderThickness="1" CornerRadius="4"/>
+                            <!-- треугольник чуть правее центра: так он оптически по центру квадрата -->
+                            <Path x:Name="Icon" Data="M0,0 L8,5 L0,10 Z" Fill="{StaticResource Good}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource FgDim}"/>
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource Good}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Good}"/>
+                                <Setter TargetName="Icon" Property="Fill" Value="{StaticResource Bg}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Input}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Box" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

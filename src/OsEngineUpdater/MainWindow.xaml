@@ -45,20 +45,24 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{Binding Root}" Style="{StaticResource Dim}" TextWrapping="NoWrap"
-                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Root}"/>
-                                <Grid Margin="0,8,0,0">
+                                <!-- имя и путь, в правом верхнем углу карточки — квадратная кнопка запуска OsEngine;
+                                     отрицательные отступы поднимают её в угол: 4 px от краёв карточки (у карточки Padding 10,8) -->
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Summary}" Foreground="{Binding SummaryBrush}" FontSize="12"
-                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    <Button Grid.Column="1" Content="Запустить" Click="BtnRunCopy_Click" Style="{StaticResource CardButton}"
-                                            VerticalAlignment="Center"
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                        <TextBlock Text="{Binding Root}" Style="{StaticResource Dim}" TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Root}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Style="{StaticResource CardPlayButton}" Click="BtnRunCopy_Click"
+                                            VerticalAlignment="Top" Margin="8,-4,-6,0"
                                             ToolTip="Запустить OsEngine этой копии (bin\Debug\OsEngine.exe). Если уже запущен — показать его окно"/>
                                 </Grid>
+                                <TextBlock Text="{Binding Summary}" Foreground="{Binding SummaryBrush}" FontSize="12" Margin="0,6,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Margin="0,2,0,0" Visibility="{Binding BuildVisible, Converter={StaticResource BoolToVis}}">
                                     <ProgressBar Style="{StaticResource CardProgress}" Value="{Binding BuildPercent}" Maximum="100"
                                                  Visibility="{Binding BuildBarVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,3"/>
