@@ -46,7 +46,8 @@ namespace OsEngineUpdater.Core
                 throw;
             }
 
-            if (p.ExitCode == 0)
+            // сборка «без изменений» (~1 с) не настоящая длительность: с ней процент сразу упирался бы в 99
+            if (p.ExitCode == 0 && stopwatch.Elapsed >= TimeSpan.FromSeconds(5))
             {
                 SaveLastDuration(copy, stopwatch.Elapsed);
             }

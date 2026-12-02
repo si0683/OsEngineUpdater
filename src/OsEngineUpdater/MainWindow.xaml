@@ -59,7 +59,7 @@
                                             VerticalAlignment="Center"
                                             ToolTip="Запустить OsEngine этой копии (bin\Debug\OsEngine.exe). Если уже запущен — показать его окно"/>
                                 </Grid>
-                                <StackPanel Margin="0,6,0,0" Visibility="{Binding BuildVisible, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Margin="0,2,0,0" Visibility="{Binding BuildVisible, Converter={StaticResource BoolToVis}}">
                                     <ProgressBar Style="{StaticResource CardProgress}" Value="{Binding BuildPercent}" Maximum="100"
                                                  Visibility="{Binding BuildBarVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,3"/>
                                     <TextBlock Text="{Binding BuildText}" Foreground="{Binding BuildBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
