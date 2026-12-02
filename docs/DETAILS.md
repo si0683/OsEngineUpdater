@@ -278,6 +278,8 @@ dotnet publish src/OsEngineUpdater -c Release -o publish
 
 Получится `publish\OsEngineUpdater.exe` (single-file, self-contained, win-x64, без сжатия). Нужен .NET SDK 10. Номер версии берётся из `<Version>` в `OsEngineUpdater.csproj`, при выпуске его задаёт тег.
 
+Для Visual Studio в корне лежит `OsEngineUpdater.sln`: откройте его и соберите (Ctrl+Shift+B). Обычная сборка кладёт exe в `src\OsEngineUpdater\bin\Debug\net10.0-windows\win-x64\` (или `Release\…`), а `OsEngineUpdater.exe` в корне не трогает — его заменяет только `dotnet publish` выше.
+
 ---
 
 ## Ограничения
