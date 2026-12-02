@@ -21,6 +21,9 @@ namespace OsEngineUpdater.Core
         public string StaleCheckedPath => Path.Combine(DataDir, "stale-checked.txt");
         public string BuiltInUpdaterStatePath => Path.Combine(Root, @"project\OsEngine\bin\Debug\Engine\Updater\LastUpdatesInfo.txt");
 
+        /// <summary>Готовый OsEngine.exe копии (bin\Debug), который запускает кнопка «Запустить».</summary>
+        public string OsEngineExePath => Path.Combine(Root, @"project\OsEngine\bin\Debug\OsEngine.exe");
+
         /// <summary>Старый конфиг из папки утилиты (UpdateOsEngine.config.json), если есть.</summary>
         public string LegacyConfigPath
         {

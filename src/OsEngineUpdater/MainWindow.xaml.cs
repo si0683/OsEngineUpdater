@@ -228,6 +228,21 @@ namespace OsEngineUpdater
             await RefreshAutoAsync(item);
         }
 
+        private void BtnRunCopy_Click(object sender, RoutedEventArgs e)
+        {
+            if (((FrameworkElement)sender).DataContext is not CopyItem item)
+            {
+                return;
+            }
+
+            string error = OsEngineLauncher.Launch(item.Copy);
+
+            if (error != null)
+            {
+                MessageBox.Show(this, error, "Запустить OsEngine", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         private CopyItem AddCopy(string root)
         {
             CopyItem existing = _copies.FirstOrDefault(c => string.Equals(c.Root, CopyInfo.NormalizeRoot(root), StringComparison.OrdinalIgnoreCase));

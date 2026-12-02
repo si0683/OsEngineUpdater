@@ -48,7 +48,17 @@
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Root}" Style="{StaticResource Dim}" TextWrapping="NoWrap"
                                            TextTrimming="CharacterEllipsis" ToolTip="{Binding Root}"/>
-                                <TextBlock Text="{Binding Summary}" Foreground="{Binding SummaryBrush}" FontSize="12" Margin="0,3,0,0"/>
+                                <Grid Margin="0,3,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Summary}" Foreground="{Binding SummaryBrush}" FontSize="12"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <Button Grid.Column="1" Content="Запустить" Click="BtnRunCopy_Click" Padding="8,1" MinHeight="0" FontSize="11"
+                                            Margin="6,0,0,0" VerticalAlignment="Center"
+                                            ToolTip="Запустить OsEngine этой копии (bin\Debug\OsEngine.exe). Если уже запущен — показать его окно"/>
+                                </Grid>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
