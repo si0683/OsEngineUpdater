@@ -732,7 +732,7 @@ namespace OsEngineUpdater.Core
             string cmd = _cfg.EffectiveBuildCommand;
 
             // стандартная команда без .NET SDK даёт непонятную ошибку cmd — объясняем по-человечески
-            if (string.IsNullOrWhiteSpace(_cfg.BuildCommand) && !await HasDotnetSdkAsync(ct))
+            if (string.IsNullOrWhiteSpace(_cfg.BuildCommand) && !await CopyBuilder.HasDotnetSdkAsync(ct))
             {
                 _log.Warn("Файлы обновлены, но OsEngine не пересобран: не найден .NET SDK. "
                     + "Соберите проект в Visual Studio (Сборка → Собрать решение) "
@@ -742,77 +742,15 @@ namespace OsEngineUpdater.Core
 
             _log.Info("Сборка: " + cmd);
 
-            ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c " + cmd)
-            {
-                WorkingDirectory = _copy.Root,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
-            };
-            psi.Environment["DOTNET_CLI_UI_LANGUAGE"] = "ru";
+            int code = await CopyBuilder.RunAsync(_copy, cmd, line => _log.Detail(line), ct);
 
-            using Process p = new Process { StartInfo = psi };
-            p.OutputDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) _log.Detail(e.Data); };
-            p.ErrorDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) _log.Detail(e.Data); };
-            p.Start();
-            p.BeginOutputReadLine();
-            p.BeginErrorReadLine();
-
-            try
-            {
-                await p.WaitForExitAsync(ct);
-            }
-            catch (OperationCanceledException)
-            {
-                TryDelete(() => p.Kill(true));
-                throw;
-            }
-
-            if (p.ExitCode == 0)
+            if (code == 0)
             {
                 _log.Ok("Сборка успешна.");
             }
             else
             {
-                _log.Error($"Сборка завершилась с кодом {p.ExitCode}.");
-            }
-        }
-
-        private static async Task<bool> HasDotnetSdkAsync(CancellationToken ct)
-        {
-            try
-            {
-                ProcessStartInfo psi = new ProcessStartInfo("dotnet", "--list-sdks")
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-
-                using Process p = Process.Start(psi);
-
-                if (p == null)
-                {
-                    return false;
-                }
-
-                Task<string> output = p.StandardOutput.ReadToEndAsync(ct);
-                _ = p.StandardError.ReadToEndAsync(ct);
-                await p.WaitForExitAsync(ct);
-                return p.ExitCode == 0 && !string.IsNullOrWhiteSpace(await output);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch
-            {
-                // dotnet не найден в PATH
-                return false;
+                _log.Error($"Сборка завершилась с кодом {code}.");
             }
         }
 

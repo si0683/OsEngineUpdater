@@ -1,7 +1,7 @@
 <Window x:Class="OsEngineUpdater.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="OsEngine Updater" Icon="Assets/app.ico" Width="1200" Height="780" MinWidth="1190" MinHeight="700"
+        Title="OsEngine Updater" Icon="Assets/app.ico" Width="1300" Height="780" MinWidth="1290" MinHeight="700"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
         FontFamily="Segoe UI" FontSize="13"
@@ -59,6 +59,11 @@
                                             VerticalAlignment="Center"
                                             ToolTip="Запустить OsEngine этой копии (bin\Debug\OsEngine.exe). Если уже запущен — показать его окно"/>
                                 </Grid>
+                                <StackPanel Margin="0,6,0,0" Visibility="{Binding BuildVisible, Converter={StaticResource BoolToVis}}">
+                                    <ProgressBar Style="{StaticResource CardProgress}" Value="{Binding BuildPercent}" Maximum="100"
+                                                 Visibility="{Binding BuildBarVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,3"/>
+                                    <TextBlock Text="{Binding BuildText}" Foreground="{Binding BuildBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -116,6 +121,7 @@
             <WrapPanel VerticalAlignment="Center">
                 <Button x:Name="BtnUpdate" Content="Обновить сейчас" Style="{StaticResource AccentButton}" Click="BtnUpdate_Click"
                         ToolTip="Полная сверка с репозиторием (Mirror): добавить, обновить и удалить официальные файлы"/>
+                <Button x:Name="BtnRebuild" Content="Пересобрать" Click="BtnRebuild_Click" ToolTip="Пересобрать OsEngine во всех копиях по очереди (dotnet build). Копии с запущенным OsEngine пропускаются"/>
                 <Button x:Name="BtnCheck" Content="Проверить" Click="BtnCheck_Click"
                         ToolTip="Показать, что изменится, ничего не меняя"/>
                 <Button x:Name="BtnAuto" Content="Включить авто" Click="BtnAuto_Click"/>

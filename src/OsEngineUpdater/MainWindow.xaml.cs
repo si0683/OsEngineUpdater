@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using OsEngineUpdater.Core;
 
@@ -866,6 +867,167 @@ namespace OsEngineUpdater
 
         private async void BtnUpdate_Click(object sender, RoutedEventArgs e) => await RunUpdateAsync(UpdateMode.Mirror);
 
+        private async void BtnRebuild_Click(object sender, RoutedEventArgs e)
+        {
+            if (IsBusy)
+            {
+                return;
+            }
+
+            List<CopyItem> items = _copies.ToList();
+
+            foreach (CopyItem item in items)
+            {
+                item.BuildVisible = true;
+                item.BuildBarVisible = false;
+                item.BuildPercent = 0;
+                item.BuildText = "в очереди";
+                item.BuildBrush = (Brush)Application.Current.FindResource("FgDim");
+            }
+
+            await RunOperationAsync(null, async (ct, sink) =>
+            {
+                void SetBuildResult(CopyItem target, string text, string brushKey)
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        target.BuildVisible = true;
+                        target.BuildBarVisible = false;
+                        target.BuildText = text;
+                        target.BuildBrush = (Brush)Application.Current.FindResource(brushKey);
+                    });
+                }
+
+                void SetCancelled(int first)
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        for (int i = first; i < items.Count; i++)
+                        {
+                            CopyItem target = items[i];
+                            target.BuildVisible = true;
+                            target.BuildBarVisible = false;
+                            target.BuildText = "отменено";
+                            target.BuildBrush = (Brush)Application.Current.FindResource("FgDim");
+                        }
+                    });
+                }
+
+                bool hasSdk;
+
+                try
+                {
+                    hasSdk = await CopyBuilder.HasDotnetSdkAsync(ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    SetCancelled(0);
+                    return ExitCodes.Ok;
+                }
+
+                for (int index = 0; index < items.Count; index++)
+                {
+                    CopyItem item = items[index];
+                    if (ct.IsCancellationRequested)
+                    {
+                        SetCancelled(index);
+                        break;
+                    }
+
+                    sink(LogLevel.Info, "Пересборка: " + item.Name);
+
+                    UpdaterConfig cfg = UpdaterConfig.Load(item.Copy);
+                    string cmd = cfg.EffectiveBuildCommand;
+
+                    if (string.IsNullOrWhiteSpace(cfg.BuildCommand) && !hasSdk)
+                    {
+                        SetBuildResult(item, "нет .NET SDK — соберите в Visual Studio", "Bad");
+                        sink(LogLevel.Warn, "Пересборка пропущена: " + item.Name + " — нет .NET SDK, соберите в Visual Studio.");
+                        continue;
+                    }
+
+                    if (CopyBuilder.IsOsEngineRunning(item.Copy))
+                    {
+                        SetBuildResult(item, "пропущено: OsEngine запущен", "Warn");
+                        sink(LogLevel.Warn, "Пересборка пропущена: " + item.Name + " — OsEngine запущен.");
+                        continue;
+                    }
+
+                    TimeSpan? last = CopyBuilder.LoadLastDuration(item.Copy);
+                    Stopwatch stopwatch = Stopwatch.StartNew();
+
+                    // Тело операции работает в Task.Run, поэтому таймер создаётся и управляется через UI-поток.
+                    DispatcherTimer timer = Dispatcher.Invoke(() =>
+                    {
+                        DispatcherTimer created = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+
+                        void UpdateCard()
+                        {
+                            TimeSpan elapsed = stopwatch.Elapsed;
+                            item.BuildVisible = true;
+                            item.BuildBrush = (Brush)Application.Current.FindResource("Fg");
+
+                            if (last.HasValue)
+                            {
+                                double p = Math.Min(99, elapsed.TotalSeconds / last.Value.TotalSeconds * 100);
+                                item.BuildBarVisible = true;
+                                item.BuildPercent = p;
+                                item.BuildText = $"сборка {p:0} % · {elapsed:m\\:ss}";
+                            }
+                            else
+                            {
+                                item.BuildBarVisible = false;
+                                item.BuildText = $"сборка · {elapsed:m\\:ss} (первая — без %)";
+                            }
+                        }
+
+                        created.Tick += (_, _) => UpdateCard();
+                        UpdateCard();
+                        created.Start();
+                        return created;
+                    });
+
+                    int code = 0;
+                    bool cancelled = false;
+
+                    try
+                    {
+                        code = await CopyBuilder.RunAsync(item.Copy, cmd, line => sink(LogLevel.Detail, line), ct);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        cancelled = true;
+                    }
+                    finally
+                    {
+                        stopwatch.Stop();
+                        Dispatcher.Invoke(() => timer.Stop());
+                    }
+
+                    if (cancelled)
+                    {
+                        SetCancelled(index);
+                        break;
+                    }
+
+                    TimeSpan elapsed = stopwatch.Elapsed;
+
+                    if (code == 0)
+                    {
+                        SetBuildResult(item, $"собрано · {elapsed:m\\:ss}", "Good");
+                        sink(LogLevel.Ok, "Собрано: " + item.Name);
+                    }
+                    else
+                    {
+                        SetBuildResult(item, $"ошибка сборки (код {code}) — см. лог", "Bad");
+                        sink(LogLevel.Error, "Ошибка сборки: " + item.Name + " (код " + code + ").");
+                    }
+                }
+
+                return ExitCodes.Ok;
+            });
+        }
+
         private async void BtnCheck_Click(object sender, RoutedEventArgs e) => await RunUpdateAsync(UpdateMode.Check);
 
         private async void BtnFull_Click(object sender, RoutedEventArgs e)
@@ -1134,6 +1296,7 @@ namespace OsEngineUpdater
             bool busy = IsBusy;
 
             BtnUpdate.IsEnabled = has && !busy;
+            BtnRebuild.IsEnabled = _copies.Count > 0 && !busy;
             BtnCheck.IsEnabled = has && !busy;
             BtnFull.IsEnabled = has && !busy;
             BtnAuto.IsEnabled = has;
@@ -1347,6 +1510,61 @@ namespace OsEngineUpdater
         {
             get => _summaryBrush;
             private set { _summaryBrush = value; OnChanged(); }
+        }
+
+        private bool _buildVisible;
+        public bool BuildVisible
+        {
+            get => _buildVisible;
+            set
+            {
+                _buildVisible = value;
+                OnChanged();
+            }
+        }
+
+        private string _buildText;
+        public string BuildText
+        {
+            get => _buildText;
+            set
+            {
+                _buildText = value;
+                OnChanged();
+            }
+        }
+
+        private Brush _buildBrush;
+        public Brush BuildBrush
+        {
+            get => _buildBrush;
+            set
+            {
+                _buildBrush = value;
+                OnChanged();
+            }
+        }
+
+        private double _buildPercent;
+        public double BuildPercent
+        {
+            get => _buildPercent;
+            set
+            {
+                _buildPercent = value;
+                OnChanged();
+            }
+        }
+
+        private bool _buildBarVisible;
+        public bool BuildBarVisible
+        {
+            get => _buildBarVisible;
+            set
+            {
+                _buildBarVisible = value;
+                OnChanged();
+            }
         }
 
         public void UpdateSummary()
